@@ -1,0 +1,17 @@
+-- The words that the contracts in src/ use.
+
+from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌^◌
+from native.List use get_or
+from std.List use List
+
+-- A balance fits in a u64.
+abbrev pub fits : ℕ → Type 0
+fits n = n < 2 ^ 64
+
+-- The balance of account `id`, or 0 if there is none.
+abbrev pub at : List ℕ → ℕ → ℕ
+at balances id = get_or balances id 0
+
+-- The money in two accounts (counted twice if they are the same).
+abbrev pub pair : List ℕ → ℕ → ℕ → ℕ
+pair balances a b = at balances a + at balances b

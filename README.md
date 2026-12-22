@@ -16,10 +16,10 @@ The root of this repository is the latest chapter's project. Each chapter's fini
 | 1 | Why Code Needs Proofs Now | [chapters/01-why-code-needs-proofs-now](chapters/01-why-code-needs-proofs-now) |
 | 2 | Build the Rattle Compiler | [chapters/02-build-the-rattle-compiler](chapters/02-build-the-rattle-compiler) |
 | 3 | Rust You Already Know | [chapters/03-rust-you-already-know](chapters/03-rust-you-already-know) |
-| 4 | Promises Your Functions Keep | coming soon |
-| 5 | No More Out-of-Bounds Bugs | coming soon |
-| 6 | When the Prover Gets Stuck | coming soon |
-| 7 | Loops That Provably Finish | coming soon |
+| 4 | Promises Your Functions Keep | [chapters/04-promises-your-functions-keep](chapters/04-promises-your-functions-keep) |
+| 5 | No More Out-of-Bounds Bugs | [chapters/05-no-more-out-of-bounds-bugs](chapters/05-no-more-out-of-bounds-bugs) |
+| 6 | When the Prover Gets Stuck | [chapters/06-when-the-prover-gets-stuck](chapters/06-when-the-prover-gets-stuck) |
+| 7 | Loops That Provably Finish | [chapters/07-loops-that-provably-finish](chapters/07-loops-that-provably-finish) |
 | 8 | Bugs the Compiler Refuses | coming soon |
 | 9 | Proofs Down to Machine Code | coming soon |
 | 10 | Let Claude Write the Proofs | coming soon |

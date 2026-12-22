@@ -1,0 +1,19 @@
+-- What each loop keeps true, and why it ends.
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌
+from Rattle.ledger.crate.given use impl-Ledger-total-given
+from Rattle.ledger.specs use total
+from native.List use drop, length
+from std.Path use ◌≡◌
+
+-- `sum` plus the balances from `id` on is the whole total.
+-- `length - id` falls on each turn, so the loop ends.
+abbrev pub impl-Ledger-total {𝓁} : impl-Ledger-total-given {𝓁, _}
+impl-Ledger-total = record {
+  loop-id = λ now.
+      (now.sum + total (drop now.id now.self.now.balances)
+          ≡ total now.self.now.balances);
+  loop-id-measure = λ now. length now.self.balances - now.id;
+}

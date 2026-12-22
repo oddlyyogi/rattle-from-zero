@@ -1,0 +1,19 @@
+-- The proofs of the crate `ledger`.
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.ledger.crate.needs use
+    impl-Ledger-transfer-returns-clause-same_money-goal
+from native.List use elements
+
+-- Each goal that we don't answer below goes to this tactic:
+-- `auto`, plus lemmas on what is at an index of a list.
+pub ruleset default_tactic = (with_elements, elements)
+
+-- The headline promise: the money in the two accounts is the same
+-- after a transfer as before.
+pub impl-Ledger-transfer-returns-clause-same_money {𝓁}
+    : impl-Ledger-transfer-returns-clause-same_money-goal {𝓁}
+impl-Ledger-transfer-returns-clause-same_money known =
+    grind (with_elements, elements)

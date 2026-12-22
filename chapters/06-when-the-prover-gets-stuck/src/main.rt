@@ -1,0 +1,116 @@
+// The ledger in plain Rattle: a transfer keeps the bank's total.
+
+mod report;
+
+#[total]
+fn deposit(balance: &mut u64, amount: u64)
+    requires { specs.fits (balance.old + amount) }
+    ensures { balance.new ≡ balance.old + amount }
+{
+    *balance += amount;
+}
+
+#[total]
+fn withdraw(balance: &mut u64, amount: u64)
+    requires { amount ≤ balance.old }
+    ensures { balance.new ≡ balance.old - amount }
+{
+    *balance -= amount;
+}
+
+#[derive(Drop)]
+struct Ledger {
+    owners: Vec<String>,
+    balances: Vec<u64>,
+}
+
+impl Ledger {
+    fn new() -> Ledger {
+        Ledger { owners: Vec::new(), balances: Vec::new() }
+    }
+
+    fn open(&mut self, owner: &str, balance: u64) -> usize
+        ensures { result ≡ length self.old.balances }
+        ensures {
+            length self.new.balances ≡ length self.old.balances + 1
+        }
+    {
+        let id = self.balances.len();
+        self.owners.push(owner.to_string());
+        self.balances.push(balance);
+        id
+    }
+
+    #[total]
+    fn balance(&self, id: usize) -> u64
+        requires { id < length self.now.balances }
+        ensures { result ≡ specs.at self.now.balances id }
+    {
+        self.balances[id]
+    }
+
+    #[total]
+    fn get(&self, id: usize) -> Option<u64>
+        ensures {
+            id < length self.now.balances
+                → result ≡ Some (specs.at self.now.balances id)
+        }
+        ensures { length self.now.balances ≤ id → result ≡ None }
+    {
+        if id < self.balances.len() {
+            Some(self.balances[id])
+        } else {
+            None
+        }
+    }
+
+    #[total]
+    fn transfer(&mut self, from: usize, to: usize, amount: u64) -> bool
+        ensures same_size {
+            length self.new.balances ≡ length self.old.balances
+        }
+        ensures same_money {
+            specs.pair self.new.balances from to
+                ≡ specs.pair self.old.balances from to
+        }
+        ensures same_total {
+            specs.total self.new.balances ≡ specs.total self.old.balances
+        }
+    {
+        let n = self.balances.len();
+        if from >= n || to >= n || from == to {
+            return false;
+        }
+        let mut a = self.balances[from];
+        let mut b = self.balances[to];
+        if a < amount || b > u64::MAX - amount {
+            return false;
+        }
+        prove! { a + b ≡ specs.pair self.old.balances from to };
+        withdraw(&mut a, amount);
+        deposit(&mut b, amount);
+        self.balances[from] = a;
+        self.balances[to] = b;
+        true
+    }
+}
+
+#[unconfined]
+fn main() {
+    let mut ledger = Ledger::new();
+    let ines = ledger.open("Ines", 9500);
+    let tomas = ledger.open("Tomas", 5500);
+    println!("Ines starts with {}", ledger.balance(ines));
+    println!("total before: {}", report::total(&ledger.balances));
+    let tries = [(ines, tomas, 1000), (tomas, ines, 9000), (ines, 7, 100)];
+    for (from, to, amount) in tries {
+        let ok = ledger.transfer(from, to, amount);
+        println!("{} -> {}: {} ok={}", from, to, amount, ok);
+    }
+    report::show(&ledger.owners, &ledger.balances);
+    match ledger.get(7) {
+        Some(balance) => println!("#7 has {}", balance),
+        None => println!("#7 does not exist"),
+    }
+    println!("total after: {}", report::total(&ledger.balances));
+}

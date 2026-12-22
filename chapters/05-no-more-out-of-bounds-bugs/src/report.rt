@@ -1,0 +1,17 @@
+// Code with no contract can stay in the Rust dialect.
+#![dialect(Rust)]
+
+pub fn total(balances: &[u64]) -> u64 {
+    let mut sum = 0;
+    for balance in balances {
+        sum += balance;
+    }
+    sum
+}
+
+#[unconfined]
+pub fn show(owners: &[String], balances: &[u64]) {
+    for id in 0..balances.len() {
+        println!("#{} {} {}", id, owners[id], balances[id]);
+    }
+}
