@@ -15,7 +15,7 @@ The root of this repository is the latest chapter's project. Each chapter's fini
 |---|---------|--------|
 | 1 | Why Code Needs Proofs Now | [chapters/01-why-code-needs-proofs-now](chapters/01-why-code-needs-proofs-now) |
 | 2 | Build the Rattle Compiler | [chapters/02-build-the-rattle-compiler](chapters/02-build-the-rattle-compiler) |
-| 3 | Rust You Already Know | coming soon |
+| 3 | Rust You Already Know | [chapters/03-rust-you-already-know](chapters/03-rust-you-already-know) |
 | 4 | Promises Your Functions Keep | coming soon |
 | 5 | No More Out-of-Bounds Bugs | coming soon |
 | 6 | When the Prover Gets Stuck | coming soon |

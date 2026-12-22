@@ -2,3 +2,4 @@ bazel-*
 .DS_Store
 *.log
 build/
+MODULE.bazel.lock
