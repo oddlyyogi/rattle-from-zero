@@ -1,21 +1,30 @@
-// The ledger in plain Rattle: its total is summed by a loop that ends.
+// The ledger in plain Rattle: closing an account keeps the total.
 
 mod report;
 
-#[total]
-fn deposit(balance: &mut u64, amount: u64)
-    requires { specs.fits (balance.old + amount) }
-    ensures { balance.new ≡ balance.old + amount }
-{
-    *balance += amount;
+/// Money on its way between two accounts. It has no `Drop` and no
+/// `Copy`, so the compiler won't let it vanish or be spent twice.
+struct Cents {
+    amount: u64,
 }
 
 #[total]
-fn withdraw(balance: &mut u64, amount: u64)
+fn withdraw(balance: &mut u64, amount: u64) -> Cents
     requires { amount ≤ balance.old }
     ensures { balance.new ≡ balance.old - amount }
+    ensures { result.amount ≡ amount }
 {
     *balance -= amount;
+    Cents { amount }
+}
+
+#[total]
+fn deposit(balance: &mut u64, cash: Cents)
+    requires { specs.fits (balance.old + cash.amount) }
+    ensures { balance.new ≡ balance.old + cash.amount }
+{
+    let Cents { amount } = cash;
+    *balance += amount;
 }
 
 #[derive(Drop)]
@@ -91,6 +100,10 @@ impl Ledger {
         ensures same_total {
             specs.total self.new.balances ≡ specs.total self.old.balances
         }
+        ensures taken {
+            result ≡ true → specs.at self.new.balances from
+                ≡ specs.at self.old.balances from - amount
+        }
     {
         let n = self.balances.len();
         if from >= n || to >= n || from == to {
@@ -102,11 +115,28 @@ impl Ledger {
             return false;
         }
         prove! { a + b ≡ specs.pair self.old.balances from to };
-        withdraw(&mut a, amount);
-        deposit(&mut b, amount);
+        let cash = withdraw(&mut a, amount);
+        deposit(&mut b, cash);
         self.balances[from] = a;
         self.balances[to] = b;
         true
+    }
+
+    /// Closes account `id`: its whole balance moves to account `into`.
+    #[total]
+    fn close(&mut self, id: usize, into: usize) -> bool
+        ensures same_total {
+            specs.total self.new.balances ≡ specs.total self.old.balances
+        }
+        ensures emptied {
+            result ≡ true → specs.at self.new.balances id ≡ 0
+        }
+    {
+        if id >= self.balances.len() {
+            return false;
+        }
+        let amount = self.balances[id];
+        self.transfer(id, into, amount)
     }
 }
 
@@ -122,6 +152,8 @@ fn main() {
         let ok = ledger.transfer(from, to, amount);
         println!("{} -> {}: {} ok={}", from, to, amount, ok);
     }
+    let closed = ledger.close(tomas, ines);
+    println!("close {} into {}: ok={}", tomas, ines, closed);
     report::show(&ledger.owners, &ledger.balances);
     match ledger.get(7) {
         Some(balance) => println!("#7 has {}", balance),

@@ -1,0 +1,52 @@
+-- The proofs of the crate `ledger`.
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.ledger.crate.needs use
+    impl-Ledger-transfer-returns-clause-same_money-goal,
+    impl-Ledger-transfer-returns-clause-same_total-goal
+from Rattle.ledger.specs use total
+from native.List use
+    drop, drop_of_length-le, elements, get_or, length, set
+from native.Nat use le_of_suc-le-suc, not-suc-le-zero
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Path use refl, ◌≡◌
+
+-- Writing `v` at index `i` swaps the old balance there for `v`.
+pub total_set : (l : List ℕ) (i v : ℕ) → i < length l
+    → total (set l i v) + get_or l i 0 ≡ total l + v
+total_set [] i v h = absurd (not-suc-le-zero h)
+total_set (x ∷ xs) zero v h = omega
+total_set (x ∷ xs) (suc i) v h =
+    let ih = total_set xs i v (le_of_suc-le-suc h) in omega
+
+-- The balances from index `i` on: the one at `i`, then the rest.
+pub total_drop : (l : List ℕ) (i : ℕ) → i < length l
+    → total (drop i l) ≡ get_or l i 0 + total (drop (suc i) l)
+total_drop [] i h = absurd (not-suc-le-zero h)
+total_drop (x ∷ xs) zero h = refl
+total_drop (x ∷ xs) (suc i) h = total_drop xs i (le_of_suc-le-suc h)
+
+-- Opening an account adds its balance to the total.
+pub total_append : (l : List ℕ) (v : ℕ) → total (l ++ [ v ]) ≡ total l + v
+total_append [] v = omega
+total_append (x ∷ xs) v = let ih = total_append xs v in omega
+
+-- Each goal that we don't answer below goes to this tactic:
+-- `auto`, plus lemmas on lists and our own on totals.
+pub ruleset default_tactic = (with_elements, elements, total_set,
+    total_drop, total_append, drop_of_length-le)
+
+-- The money in the two accounts is the same after a transfer.
+pub impl-Ledger-transfer-returns-clause-same_money {𝓁}
+    : impl-Ledger-transfer-returns-clause-same_money-goal {𝓁}
+impl-Ledger-transfer-returns-clause-same_money known =
+    grind (with_elements, elements)
+
+-- The bank's total is the same after a transfer.
+pub impl-Ledger-transfer-returns-clause-same_total {𝓁}
+    : impl-Ledger-transfer-returns-clause-same_total-goal {𝓁}
+impl-Ledger-transfer-returns-clause-same_total known =
+    grind (with_elements, elements, total_set)

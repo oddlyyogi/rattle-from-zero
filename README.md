@@ -20,9 +20,9 @@ The root of this repository is the latest chapter's project. Each chapter's fini
 | 5 | No More Out-of-Bounds Bugs | [chapters/05-no-more-out-of-bounds-bugs](chapters/05-no-more-out-of-bounds-bugs) |
 | 6 | When the Prover Gets Stuck | [chapters/06-when-the-prover-gets-stuck](chapters/06-when-the-prover-gets-stuck) |
 | 7 | Loops That Provably Finish | [chapters/07-loops-that-provably-finish](chapters/07-loops-that-provably-finish) |
-| 8 | Bugs the Compiler Refuses | coming soon |
-| 9 | Proofs Down to Machine Code | coming soon |
-| 10 | Let Claude Write the Proofs | coming soon |
+| 8 | Bugs the Compiler Refuses | [chapters/08-bugs-the-compiler-refuses](chapters/08-bugs-the-compiler-refuses) |
+| 9 | Proofs Down to Machine Code | [chapters/09-proofs-down-to-machine-code](chapters/09-proofs-down-to-machine-code) |
+| 10 | Let Claude Write the Proofs | [chapters/10-let-claude-write-the-proofs](chapters/10-let-claude-write-the-proofs) |
 
 ## Build and prove
 

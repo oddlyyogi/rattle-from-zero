@@ -1,0 +1,8 @@
+// Vec::at, from rattle/tests/programs/vec/vec/src/lib.rt
+#[total]
+pub fn at(&self, index: usize) -> &T
+    requires { index < length self.now }
+    ensures { specs.IsAt self.now index result.now }
+{
+    unsafe { &*self.buffer.as_ptr().add(index) }
+}

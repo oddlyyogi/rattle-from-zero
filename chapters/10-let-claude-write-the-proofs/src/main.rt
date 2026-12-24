@@ -1,0 +1,163 @@
+// The ledger in plain Rattle: closing an account keeps the total.
+
+mod report;
+
+/// Money on its way between two accounts. It has no `Drop` and no
+/// `Copy`, so the compiler won't let it vanish or be spent twice.
+struct Cents {
+    amount: u64,
+}
+
+#[total]
+fn withdraw(balance: &mut u64, amount: u64) -> Cents
+    requires { amount ≤ balance.old }
+    ensures { balance.new ≡ balance.old - amount }
+    ensures { result.amount ≡ amount }
+{
+    *balance -= amount;
+    Cents { amount }
+}
+
+#[total]
+fn deposit(balance: &mut u64, cash: Cents)
+    requires { specs.fits (balance.old + cash.amount) }
+    ensures { balance.new ≡ balance.old + cash.amount }
+{
+    let Cents { amount } = cash;
+    *balance += amount;
+}
+
+#[derive(Drop)]
+struct Ledger {
+    owners: Vec<String>,
+    balances: Vec<u64>,
+    ghost fits: { specs.fits (specs.total balances) },
+}
+
+impl Ledger {
+    fn new() -> Ledger
+        ensures { result.balances ≡ [] }
+    {
+        Ledger { owners: Vec::new(), balances: Vec::new() }
+    }
+
+    fn open(&mut self, owner: &str, balance: u64) -> usize
+        requires { specs.fits (specs.total self.old.balances + balance) }
+        ensures { result ≡ length self.old.balances }
+        ensures { self.new.balances ≡ self.old.balances ++ [ balance ] }
+    {
+        let id = self.balances.len();
+        self.owners.push(owner.to_string());
+        self.balances.push(balance);
+        id
+    }
+
+    #[total]
+    fn total(&self) -> u64
+        ensures { result ≡ specs.total self.now.balances }
+    {
+        let mut sum = 0;
+        let mut id = 0;
+        while id < self.balances.len() {
+            sum += self.balances[id];
+            id += 1;
+        }
+        sum
+    }
+
+    #[total]
+    fn balance(&self, id: usize) -> u64
+        requires { id < length self.now.balances }
+        ensures { result ≡ specs.at self.now.balances id }
+    {
+        self.balances[id]
+    }
+
+    #[total]
+    fn get(&self, id: usize) -> Option<u64>
+        ensures {
+            id < length self.now.balances
+                → result ≡ Some (specs.at self.now.balances id)
+        }
+        ensures { length self.now.balances ≤ id → result ≡ None }
+    {
+        if id < self.balances.len() {
+            Some(self.balances[id])
+        } else {
+            None
+        }
+    }
+
+    #[total]
+    fn transfer(&mut self, from: usize, to: usize, amount: u64) -> bool
+        ensures same_size {
+            length self.new.balances ≡ length self.old.balances
+        }
+        ensures same_money {
+            specs.pair self.new.balances from to
+                ≡ specs.pair self.old.balances from to
+        }
+        ensures same_total {
+            specs.total self.new.balances ≡ specs.total self.old.balances
+        }
+        ensures taken {
+            result ≡ true → specs.at self.new.balances from
+                ≡ specs.at self.old.balances from - amount
+        }
+    {
+        let n = self.balances.len();
+        if from >= n || to >= n || from == to {
+            return false;
+        }
+        let mut a = self.balances[from];
+        let mut b = self.balances[to];
+        if a < amount || b > u64::MAX - amount {
+            return false;
+        }
+        prove! { a + b ≡ specs.pair self.old.balances from to };
+        let cash = withdraw(&mut a, amount);
+        deposit(&mut b, cash);
+        self.balances[from] = a;
+        self.balances[to] = b;
+        true
+    }
+
+    /// Closes account `id`: its whole balance moves to account `into`.
+    #[total]
+    fn close(&mut self, id: usize, into: usize) -> bool
+        ensures same_total {
+            specs.total self.new.balances ≡ specs.total self.old.balances
+        }
+        ensures emptied {
+            result ≡ true → specs.at self.new.balances id ≡ 0
+        }
+    {
+        if id >= self.balances.len() {
+            return false;
+        }
+        let amount = self.balances[id];
+        self.transfer(id, into, amount)
+    }
+}
+
+#[unconfined]
+fn main() {
+    let mut ledger = Ledger::new();
+    let ines = ledger.open("Ines", 9500);
+    let tomas = ledger.open("Tomas", 5500);
+    println!("Ines starts with {}", ledger.balance(ines));
+    println!("total before: {}", ledger.total());
+    let tries = [(ines, tomas, 1000), (tomas, ines, 9000), (ines, 7, 100)];
+    for (from, to, amount) in tries {
+        let ok = ledger.transfer(from, to, amount);
+        println!("{} -> {}: {} ok={}", from, to, amount, ok);
+    }
+    let closed = ledger.close(tomas, ines);
+    println!("close {} into {}: ok={}", tomas, ines, closed);
+    report::show(&ledger.owners, &ledger.balances);
+    match ledger.get(7) {
+        Some(balance) => println!("#7 has {}", balance),
+        None => println!("#7 does not exist"),
+    }
+    println!("total after: {}", ledger.total());
+}
